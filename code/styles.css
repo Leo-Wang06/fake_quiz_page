@@ -260,76 +260,45 @@ body {
   color: var(--text-3);
 }
 
-/* 「the ______」整体不换行，复刻参考图的断行位置 */
-.nw { white-space: nowrap; }
-
-/* 填空下划线：参考图 228 × 4 px → 76 × 1.33 px，落在基线上 */
-.blank {
-  display: inline-block;
-  width: 76px;
-  height: 0;
-  border-bottom: 1.4px solid currentColor;
-  vertical-align: baseline;
-}
-
-/* ---- 选项列表 ---- */
-.options {
-  margin: 54px 0 0;           /* 参考图此处有 190px（≈63px）空白 */
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--card-gap);
-}
-
-.option {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: var(--card-h);
-  padding: 0 var(--card-pad-x);
+/* ---- 翻译答题框 ---- */
+.answer-box {
+  margin-top: 24px;
+  padding: 12px 16px 14px;
   border: 1px solid var(--card-line);
   border-radius: var(--card-radius);
   background: var(--card);
+  transition: border-color .12s ease, background-color .12s ease;
+}
+
+.answer-box:focus-within {
+  border-color: var(--brand);
+  background: var(--surface);
+}
+
+.answer-box__label {
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--text-3);
+}
+
+.answer-box__input {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
   color: var(--text-1);
   font-family: inherit;
-  font-size: 18.5px;
-  font-weight: 400;
-  line-height: 1.3;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+  font-size: 16px;
+  line-height: 1.75;
+  resize: none;
 }
 
-.option__key {
-  flex: none;
-  width: var(--key-w);
-}
-
-.option__text {
-  flex: 1;
-  min-width: 0;
-}
-
-/* 选中态：只变颜色，几何不动 */
-.option.is-selected {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-
-.option:active {
-  background: #F4F4F4;
-}
-.option.is-selected:active {
-  background: #E8F7FF;
-}
-
-.option:focus-visible {
-  outline: 2px solid rgba(0, 153, 255, .45);
-  outline-offset: 2px;
+.answer-box__input::placeholder {
+  color: #BFBFBF;
 }
 
 /* ============================================================

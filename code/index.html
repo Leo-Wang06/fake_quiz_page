@@ -114,11 +114,16 @@
 
     <!-- ============ 内容区（可滚动） ============ -->
     <main class="content" id="content">
-      <h2 class="section-title" id="sectionTitle">单选题 （共50题，50.0分）</h2>
+      <h2 class="section-title" id="sectionTitle">翻译题 （共50题，50.0分）</h2>
 
       <p class="stem" id="stem"></p>
 
-      <ul class="options" id="options" role="radiogroup" aria-label="选项"></ul>
+      <div class="answer-box" id="answerBox">
+        <div class="answer-box__label">第1题</div>
+        <textarea class="answer-box__input" id="answerInput"
+                  placeholder="请在此输入答案…" aria-label="第1题答案"
+                  spellcheck="false" autocomplete="off"></textarea>
+      </div>
     </main>
 
     <!-- ============ 底部操作栏 ============ -->

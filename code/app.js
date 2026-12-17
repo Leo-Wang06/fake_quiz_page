@@ -3,81 +3,77 @@
    ------------------------------------------------------------
    流程：设置页（题数 / 总分 / 时长）→ 答题页 → 交卷结果页
    - 题目全部为本地 mock，按题量循环取用
-   - 选项选中逻辑与样式见 quizPage.jpg：整卡点击、只变颜色
+   - 题目类型：英译中翻译题，上方英文、下方答题框
    ============================================================ */
 
 (function () {
   'use strict';
 
   // ----------------------------------------------------------
-  // 1. Mock 题库
+  // 1. Mock 题库（英译中）
   // ----------------------------------------------------------
   const POOL = [
     {
-      text: 'The manager requested that all employees ______ the safety training before the end of the month.',
-      options: ['complete', 'completes', 'completed', 'completing'],
-      answer: 0
+      text: 'The rapid development of artificial intelligence is reshaping the way people work, learn, and communicate.'
     },
     {
-      // quizPage.jpg 中的那道题
-      text: 'The new library ______ on the site of the former parking lot last year.',
-      options: ['was built', 'built', 'was collapsed', 'collapsed'],
-      answer: 0
+      text: 'Although the project faced numerous setbacks, the team refused to give up and finally completed it on time.'
     },
     {
-      // questions.jpg 原题
-      text: 'This study was conducted to test the ______ that exposure to urban air pollution contributes to the development of chronic lung diseases.',
-      options: ['hypothesis', 'provokes', 'transmit', 'yield'],
-      answer: 0
+      text: 'Reading widely not only broadens our horizons but also helps us think more critically.'
     },
     {
-      text: "Ms. Chen's proposal was ______ received by the board of directors.",
-      options: ['positive', 'positively', 'positivity', 'positiveness'],
-      answer: 1
+      text: 'The museum, which was built in the early twentieth century, attracts thousands of visitors every year.'
     },
     {
-      text: 'If the shipment ______ by Friday, we will have to postpone the product launch.',
-      options: ['does not arrive', 'will not arrive', 'has not arrived', 'did not arrive'],
-      answer: 0
+      text: 'With the improvement of living standards, more and more people are paying attention to their health.'
     },
     {
-      text: 'The revised policy applies to ______ employees working in overseas branches.',
-      options: ['all', 'every', 'each', 'much'],
-      answer: 0
+      text: 'It is widely believed that regular exercise contributes to both physical and mental well-being.'
     },
     {
-      text: 'Please make sure that all equipment is ______ before you leave the laboratory.',
-      options: ['turn off', 'turned off', 'turning off', 'to turn off'],
-      answer: 1
+      text: 'The company decided to postpone the launch of its new product because of unexpected technical problems.'
     },
     {
-      text: 'Our sales for the third quarter were ______ higher than we had expected.',
-      options: ['significance', 'significant', 'significantly', 'signify'],
-      answer: 2
+      text: 'We should take effective measures to protect the environment before it is too late.'
     },
     {
-      text: 'The company is looking for a candidate ______ has experience in supply chain management.',
-      options: ['who', 'whom', 'which', 'whose'],
-      answer: 0
+      text: "The professor's lecture was so inspiring that many students stayed behind to ask questions."
     },
     {
-      text: 'All visitors are required to ______ at the reception desk upon arrival.',
-      options: ['sign in', 'sign up', 'sign off', 'sign out'],
-      answer: 0
+      text: 'Despite the heavy rain, the volunteers continued to deliver supplies to the affected areas.'
     },
     {
-      text: 'The report must be submitted ______ 5 p.m. on Friday.',
-      options: ['until', 'by', 'since', 'for'],
-      answer: 1
+      text: "In recent years, online education has become an important part of people's daily lives."
     },
     {
-      text: 'Despite the heavy rain, the outdoor event ______ as scheduled.',
-      options: ['went ahead', 'went off', 'went over', 'went through'],
-      answer: 0
+      text: 'The success of the experiment depended largely on careful planning and close cooperation.'
+    },
+    {
+      text: 'There is no doubt that hard work is the key to achieving one\'s goals.'
+    },
+    {
+      text: 'The government has introduced a series of policies to encourage young people to start their own businesses.'
+    },
+    {
+      text: 'He apologized for being late and explained that he had been caught in a traffic jam.'
+    },
+    {
+      text: 'The novel, written by a young author, has become a bestseller in a very short time.'
+    },
+    {
+      text: 'A good education should help students develop independent thinking rather than simply memorize facts.'
+    },
+    {
+      text: 'The old man who lives next door is always ready to help those in need.'
+    },
+    {
+      text: 'Modern technology has made it possible for us to communicate with people around the world instantly.'
+    },
+    {
+      text: 'If you want to improve your spoken English, you should practice it as much as possible.'
     }
   ];
-
-  const KEYS = ['A', 'B', 'C', 'D'];
 
   // 设置页默认值
   const DEFAULTS = { count: 50, score: 50.0, minutes: 60 };
@@ -98,7 +94,7 @@
     minutes: DEFAULTS.minutes,      // 考试时长（分钟）
     questions: [],
     index: 0,                       // 0-based
-    answers: new Map(),             // questionNo → optionIndex
+    answers: new Map(),             // questionNo → 译文
     seconds: DEFAULTS.minutes * 60, // 剩余秒数
     startedAt: null,                // 开考时间（领取时间）
     submittedAt: null,              // 交卷时间
@@ -118,7 +114,7 @@
     sectionTitle: $('sectionTitle'),
     progress: document.querySelector('.ib-progress'),
     stem: $('stem'),
-    options: $('options'),
+    answerInput: $('answerInput'),
     prev: $('btnPrev'),
     next: $('btnNext'),
     back: $('btnBack'),
@@ -246,11 +242,14 @@
       return {
         no: i + 1,
         score: per,
-        text: src.text,
-        options: src.options.slice(),
-        answer: src.answer
+        text: src.text
       };
     });
+  }
+
+  function hasAnswer(q) {
+    const value = state.answers.get(q.no);
+    return typeof value === 'string' && value.trim() !== '';
   }
 
   // ----------------------------------------------------------
@@ -265,33 +264,18 @@
     el.fill.style.width = (((state.index + 1) / state.total) * 100).toFixed(2) + '%';
 
     el.sectionTitle.textContent =
-      '单选题 （共' + state.total + '题，' + state.totalScore.toFixed(1) + '分）';
+      '翻译题 （共' + state.total + '题，' + state.totalScore.toFixed(1) + '分）';
 
-    // 题干：「the ______」绑成一行；下划线换成固定宽度 .blank
-    const stemText = escapeHtml(q.text)
-      .replace(/ (\S+) _{3,}/g, ' <span class="nw">$1&nbsp;<span class="blank"></span></span>')
-      .replace(/_{3,}/g, '<span class="blank"></span>');
+    // 题干：上方英文原文
     el.stem.innerHTML =
       '<span class="stem__head">' +
         '<span class="stem__no">' + q.no + '.</span>' +
         '<span class="stem__score">（' + q.score + '分）</span>' +
       '</span> ' +
-      stemText;
+      escapeHtml(q.text);
 
-    const selected = state.answers.get(q.no);
-    el.options.innerHTML = q.options.map(function (text, i) {
-      const isSel = selected === i;
-      return (
-        '<li>' +
-          '<button type="button" class="option' + (isSel ? ' is-selected' : '') + '"' +
-            ' role="radio" aria-checked="' + (isSel ? 'true' : 'false') + '"' +
-            ' data-index="' + i + '">' +
-            '<span class="option__key">' + KEYS[i] + '</span>' +
-            '<span class="option__text">' + escapeHtml(text) + '</span>' +
-          '</button>' +
-        '</li>'
-      );
-    }).join('');
+    // 下方答题框：每个翻译题只有一个作答项，因此固定为「第1题」
+    el.answerInput.value = state.answers.get(q.no) || '';
 
     el.prev.disabled = state.index === 0;
     el.next.textContent = state.index === state.total - 1 ? '交卷' : '下一题';
@@ -302,20 +286,16 @@
   // ----------------------------------------------------------
   // 6. 答题交互
   // ----------------------------------------------------------
-  el.options.addEventListener('click', function (e) {
-    const btn = e.target.closest('.option');
-    if (!btn) return;
-
+  el.answerInput.addEventListener('input', function () {
     const q = state.questions[state.index];
-    const pick = Number(btn.dataset.index);
-    const current = state.answers.get(q.no);
+    if (!q) return;
 
-    if (current === pick) {
-      state.answers.delete(q.no);
+    const value = el.answerInput.value;
+    if (value.trim() !== '') {
+      state.answers.set(q.no, value);
     } else {
-      state.answers.set(q.no, pick);
+      state.answers.delete(q.no);
     }
-    render();
   });
 
   function goTo(index) {
@@ -339,6 +319,9 @@
 
   document.addEventListener('keydown', function (e) {
     if (el.viewQuiz.hidden) return;
+    // 在答题框里输入时，方向键用于移动光标，不切换题目
+    const t = e.target;
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return;
     if (e.key === 'ArrowLeft') { goTo(state.index - 1); }
     if (e.key === 'ArrowRight') { goTo(state.index + 1); }
     if (e.key === 'Escape') { closeSheet(); }
@@ -356,7 +339,7 @@
   }
   function renderSheet() {
     el.sheetGrid.innerHTML = state.questions.map(function (q, i) {
-      const done = state.answers.has(q.no);
+      const done = hasAnswer(q);
       const now = i === state.index;
       const cls = 'sheet__cell' + (now ? ' is-now' : done ? ' is-done' : '');
       return '<button type="button" class="' + cls + '" data-goto="' + i + '">' + q.no + '</button>';
