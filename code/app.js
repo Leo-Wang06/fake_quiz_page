@@ -2,8 +2,8 @@
    学习通 · 答题页（纯前端 Demo，无后端）
    ------------------------------------------------------------
    流程：设置页（题数 / 总分 / 时长）→ 答题页 → 交卷结果页
-   - 选择题：60 道真实题库，每次开考随机抽 40 道（前 80%）
-   - 翻译题：本地 mock，后 20%（50 题 = 前 40 道选择 + 后 10 道翻译）
+   - 选择题：60 道真实题库，每次开考随机抽 40 道
+   - 翻译题：本地 mock 题库，排在选择题之后（默认 60 题 = 40 道选择 + 20 道翻译）
    ============================================================ */
 
 (function () {
@@ -383,7 +383,7 @@
   const KEYS = ['A', 'B', 'C', 'D'];
 
   // 设置页默认值
-  const DEFAULTS = { count: 50, score: 50.0, minutes: 60 };
+  const DEFAULTS = { count: 60, score: 50.0, minutes: 60 };
   const LIMITS = {
     count: [1, 100],
     score: [1, 1000],
@@ -553,9 +553,10 @@
       'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
   }
 
-  // 选择题占 80%，其余为翻译题（如 50 题：前 40 道选择 + 后 10 道翻译）
+  // 选择题固定 40 道（从 60 道真实题库中随机抽取），其余为翻译题
+  // 如 60 题 = 前 40 道选择 + 后 20 道翻译；50 题 = 前 40 道选择 + 后 10 道翻译
   function choiceCountFor(total) {
-    return Math.floor(total * 4 / 5);
+    return Math.min(total, 40);
   }
 
   function shuffledCopy(list) {
@@ -610,6 +611,7 @@
     if (!q) return;
 
     el.counter.textContent = (state.index + 1) + '/' + state.total;
+    el.progress.setAttribute('aria-valuemax', String(state.total));
     el.progress.setAttribute('aria-valuenow', String(state.index + 1));
     el.fill.style.width = (((state.index + 1) / state.total) * 100).toFixed(2) + '%';
 
