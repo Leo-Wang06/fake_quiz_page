@@ -3,7 +3,7 @@
    ------------------------------------------------------------
    流程：设置页（姓名 / 学号 / 总分 / 时长）→ 答题页 → 交卷结果页
    - 固定结构：40 道词汇选择 + 2 篇阅读（每篇 5 题）+ 1 篇完型（20 空）= 70 道客观题
-   - 作文（Part A）作为最后一项单独显示，不占 70 道的编号
+   - 作文（Part A）作为第 71 题，计入总题数和答题卡
    - 阅读从 12 篇中随机抽 2 篇；完型、作文各从 3 篇中随机抽 1 篇
    ============================================================ */
 
@@ -325,7 +325,7 @@
 
   const KEYS = ['A', 'B', 'C', 'D'];
 
-  // 设置页默认值（题目数量固定为 70 道客观题）
+  // 设置页默认值（题目数量固定为 71 题）
   const DEFAULTS = { score: 50.0, minutes: 60 };
   const LIMITS = {
     score: [1, 1000],
@@ -338,10 +338,11 @@
   const state = {
     userName: '',                   // 考生姓名
     userId: '',                     // 学号
-    total: 0,                       // 客观题总数（开考时按题库确定，当前为 70）
+    total: 0,                       // 总题数（70 道客观题 + 作文，当前为 71）
+    objectiveTotal: 0,              // 客观题数（总分按 70 道客观题分摊）
     totalScore: DEFAULTS.score,     // 总分
     minutes: DEFAULTS.minutes,      // 考试时长（分钟）
-    questions: [],                  // 70 道客观题 + 末尾 1 篇作文
+    questions: [],                  // 70 道客观题 + 第 71 题作文
     index: 0,                       // 0-based
     answers: new Map(),             // questionNo → optionIndex（客观题）
     essayAnswer: '',                // 作文作答内容
@@ -513,7 +514,7 @@
   }
 
   // 固定结构：40 道词汇选择 + 2 篇阅读（每篇 5 题）+ 1 篇完型（20 空）
-  // 作文（Part A）追加在 70 道客观题之后，不占客观题编号
+  // 作文（Part A）作为第 71 题追加在 70 道客观题之后
   function buildExam(totalScore) {
     const questions = [];
     let no = 1;
@@ -566,7 +567,7 @@
 
     const essaySrc = shuffledCopy(BANKS.essays)[0];
     questions.push({
-      no: null,
+      no: objectiveTotal + 1,
       type: 'essay',
       score: null,
       essay: essaySrc,
@@ -575,11 +576,11 @@
       answer: null
     });
 
-    return { questions: questions, total: objectiveTotal };
+    return { questions: questions, objectiveTotal: objectiveTotal, total: objectiveTotal + 1 };
   }
 
   function hasAnswer(q) {
-    if (q.type === 'essay') return false;
+    if (q.type === 'essay') return state.essayAnswer.trim() !== '';
     return typeof state.answers.get(q.no) === 'number';
   }
 
@@ -660,7 +661,11 @@
 
   function renderEssayStem(q) {
     const paragraphs = (q.essay && q.essay.paragraphs) || [];
-    el.stem.innerHTML = paragraphs.map(escapeHtml).join('<br><br>');
+    el.stem.innerHTML =
+      '<span class="stem__head">' +
+        '<span class="stem__no">' + q.no + '.</span>' +
+      '</span> ' +
+      paragraphs.map(escapeHtml).join('<br><br>');
   }
 
   function renderOptions(q) {
@@ -691,22 +696,18 @@
     el.passagePane.hidden = !isSplit;
     el.splitHandle.hidden = !isSplit;
 
+    el.counter.textContent = (state.index + 1) + '/' + state.total;
+    el.progress.setAttribute('aria-valuemax', String(state.total));
+    el.progress.setAttribute('aria-valuenow', String(state.index + 1));
+    el.fill.style.width = (((state.index + 1) / state.total) * 100).toFixed(2) + '%';
+
     if (isEssay) {
-      el.counter.textContent = '作文';
-      el.progress.setAttribute('aria-valuemax', String(state.total));
-      el.progress.setAttribute('aria-valuenow', String(state.total));
-      el.fill.style.width = '100%';
       el.sectionTitle.textContent = '作文';
     } else {
-      el.counter.textContent = (state.index + 1) + '/' + state.total;
-      el.progress.setAttribute('aria-valuemax', String(state.total));
-      el.progress.setAttribute('aria-valuenow', String(state.index + 1));
-      el.fill.style.width = (((state.index + 1) / state.total) * 100).toFixed(2) + '%';
-
       const typeCount = state.questions.filter(function (item) {
         return item.type === q.type;
       }).length;
-      const typeScore = state.totalScore * typeCount / state.total;
+      const typeScore = state.totalScore * typeCount / state.objectiveTotal;
       el.sectionTitle.textContent =
         typeLabel(q.type) + ' （共' + typeCount + '题，' + typeScore.toFixed(1) + '分）';
     }
@@ -737,13 +738,7 @@
     }
 
     el.prev.disabled = state.index === 0;
-    if (q.type === 'essay') {
-      el.next.textContent = '交卷';
-    } else if (state.index === state.total - 1) {
-      el.next.textContent = '作文';
-    } else {
-      el.next.textContent = '下一题';
-    }
+    el.next.textContent = q.type === 'essay' ? '交卷' : '下一题';
 
     if (isSplit) {
       el.questionArea.scrollTop = 0;
@@ -822,7 +817,6 @@
   }
   function renderSheet() {
     el.sheetGrid.innerHTML = state.questions.map(function (q, i) {
-      if (q.type === 'essay') return '';
       const done = hasAnswer(q);
       const now = i === state.index;
       const cls = 'sheet__cell' + (now ? ' is-now' : done ? ' is-done' : '');
@@ -925,6 +919,7 @@
     const exam = buildExam(cfg.score);
     state.questions = exam.questions;
     state.total = exam.total;
+    state.objectiveTotal = exam.objectiveTotal;
 
     state.index = 0;
     state.answers.clear();
