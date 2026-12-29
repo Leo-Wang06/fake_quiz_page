@@ -49,8 +49,8 @@
        </label>
        <label class="setup-row">
          <span class="setup-row__k">题目数量</span>
-         <input class="setup-row__v" id="inpCount" type="number" inputmode="numeric"
-                min="1" max="100" step="1" value="60">
+         <input class="setup-row__v" id="inpCount" type="text" value="70" readonly
+                aria-readonly="true" aria-label="题目数量固定为70题">
          <span class="setup-row__u">题</span>
        </label>
        <label class="setup-row">
@@ -93,8 +93,8 @@
               stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <span class="ib-timer" id="timer">59' 29"</span>
-      <span class="ib-counter" id="counter">3/50</span>
-      <div class="ib-progress" role="progressbar" aria-valuemin="1" aria-valuemax="60" aria-valuenow="3">
+      <span class="ib-counter" id="counter">1/70</span>
+      <div class="ib-progress" role="progressbar" aria-valuemin="1" aria-valuemax="70" aria-valuenow="1">
         <span class="ib-progress__fill" id="progressFill"></span>
       </div>
       <button class="ib-answer-card" id="btnAnswerCard">
@@ -114,19 +114,33 @@
 
     <div class="divider"></div>
 
-    <!-- ============ 内容区（可滚动） ============ -->
+    <!-- ============ 内容区（可滚动；阅读/完型时为上下分栏） ============ -->
     <main class="content" id="content">
-      <h2 class="section-title" id="sectionTitle">单选题 （共40题，33.3分）</h2>
+      <h2 class="section-title" id="sectionTitle">单选题 （共40题，28.6分）</h2>
 
-      <p class="stem" id="stem"></p>
+      <!-- 阅读 / 完型：上半部分的文章（可上下滚动） -->
+      <section class="passage-pane" id="passagePane" aria-label="文章" hidden>
+        <div class="passage" id="passage"></div>
+      </section>
 
-      <ul class="options" id="options" role="radiogroup" aria-label="选项" hidden></ul>
+      <!-- 阅读 / 完型：拖动这个分隔条调整上下两部分高度 -->
+      <div class="split-handle" id="splitHandle" role="separator" aria-orientation="horizontal"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="45"
+           aria-label="拖动调整文章与选项区域高度" tabindex="0" hidden>
+        <span class="split-handle__grip" aria-hidden="true"></span>
+      </div>
 
-      <div class="answer-box" id="answerBox" hidden>
-        <div class="answer-box__label">第1题</div>
-        <textarea class="answer-box__input" id="answerInput"
-                  placeholder="请在此输入答案…" aria-label="第1题答案"
-                  spellcheck="false" autocomplete="off"></textarea>
+      <div class="question-area" id="questionArea">
+        <p class="stem" id="stem"></p>
+
+        <ul class="options" id="options" role="radiogroup" aria-label="选项" hidden></ul>
+
+        <div class="answer-box" id="answerBox" hidden>
+          <div class="answer-box__label">第1题</div>
+          <textarea class="answer-box__input" id="answerInput"
+                    placeholder="请在此输入答案…" aria-label="第1题答案"
+                    spellcheck="false" autocomplete="off"></textarea>
+        </div>
       </div>
     </main>
 
@@ -211,6 +225,7 @@
   <p>请将手机旋转至竖屏使用</p>
 </div>
 
+<script src="banks.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

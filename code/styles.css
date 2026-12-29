@@ -946,3 +946,133 @@ body.clean .ib-answer-card {
 @media (prefers-reduced-motion: reduce) {
   .rotate-lock__icon { animation: none; }
 }
+
+/* ============================================================
+   16. 阅读 / 完型分栏页面
+   上方：文章（可滚动）；下方：当前小题的选项（可拖动调整高度）
+   ============================================================ */
+.content--split {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.content--split .section-title {
+  flex: none;
+  margin: 10px 0 8px;
+}
+
+.content--split .passage-pane,
+.content--split .question-area {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.passage-pane {
+  padding: 12px 14px;
+  border: 1px solid var(--card-line);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  color: var(--text-1);
+  font-size: 15.5px;
+  line-height: 1.78;
+  -webkit-overflow-scrolling: touch;
+}
+
+.passage p {
+  margin: 0 0 12px;
+}
+.passage p:first-child { margin-top: 0; }
+.passage p:last-child { margin-bottom: 0; }
+.passage u { text-underline-offset: 3px; }
+
+.content--split .question-area {
+  padding: 9px 12px 11px;
+  border: 1px solid var(--card-line);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.content--split .stem {
+  margin-top: 0;
+  font-size: 16.5px;
+  line-height: 1.7;
+}
+
+.content--split .options {
+  margin-top: 14px;
+  gap: 10px;
+}
+
+.cloze-blank {
+  display: inline-block;
+  min-width: 1.8em;
+  margin: 0 .16em;
+  padding: 0 .18em;
+  border-bottom: 1.5px solid currentColor;
+  color: var(--brand);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+.cloze-blank.is-active {
+  border-bottom-width: 2px;
+  border-bottom-color: var(--brand);
+  border-radius: 2px 2px 0 0;
+  background: var(--brand-soft);
+}
+
+.split-handle {
+  flex: none;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--text-3);
+  cursor: ns-resize;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.split-handle__grip {
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: #D6D6DB;
+  transition: background-color .12s ease;
+}
+
+.split-handle.is-dragging .split-handle__grip,
+.split-handle:active .split-handle__grip {
+  background: var(--brand);
+}
+
+.split-handle:focus-visible .split-handle__grip {
+  outline: 2px solid rgba(0, 153, 255, .35);
+  outline-offset: 4px;
+}
+
+.setup-row__v[readonly] {
+  color: #5A5A5A;
+}
+
+/* hidden 属性优先级兜底（避免组件自身的 display 覆盖） */
+[hidden] { display: none !important; }
+
+/* 分栏模式下的选项卡片适当压缩，尽量完整显示 4 个选项 */
+.content--split .options {
+  gap: 8px;
+}
+.content--split .option {
+  min-height: 50px;
+  padding: 0 14px;
+  font-size: 16.5px;
+}
+.content--split .option__key {
+  width: 24px;
+}

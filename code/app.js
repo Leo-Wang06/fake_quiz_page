@@ -1,9 +1,10 @@
 /* ============================================================
    学习通 · 答题页（纯前端 Demo，无后端）
    ------------------------------------------------------------
-   流程：设置页（题数 / 总分 / 时长）→ 答题页 → 交卷结果页
-   - 选择题：60 道真实题库，每次开考随机抽 40 道
-   - 翻译题：本地 mock 题库，排在选择题之后（默认 60 题 = 40 道选择 + 20 道翻译）
+   流程：设置页（姓名 / 学号 / 总分 / 时长）→ 答题页 → 交卷结果页
+   - 固定结构：40 道词汇选择 + 2 篇阅读（每篇 5 题）+ 1 篇完型（20 空）= 70 道客观题
+   - 作文（Part A）作为最后一项单独显示，不占 70 道的编号
+   - 阅读从 12 篇中随机抽 2 篇；完型、作文各从 3 篇中随机抽 1 篇
    ============================================================ */
 
 (function () {
@@ -316,76 +317,17 @@
     }
   ];
 
-  // 英译中翻译题（mock）
-  const TRANSLATION_POOL = [
-    {
-      text: 'The rapid development of artificial intelligence is reshaping the way people work, learn, and communicate.'
-    },
-    {
-      text: 'Although the project faced numerous setbacks, the team refused to give up and finally completed it on time.'
-    },
-    {
-      text: 'Reading widely not only broadens our horizons but also helps us think more critically.'
-    },
-    {
-      text: 'The museum, which was built in the early twentieth century, attracts thousands of visitors every year.'
-    },
-    {
-      text: 'With the improvement of living standards, more and more people are paying attention to their health.'
-    },
-    {
-      text: 'It is widely believed that regular exercise contributes to both physical and mental well-being.'
-    },
-    {
-      text: 'The company decided to postpone the launch of its new product because of unexpected technical problems.'
-    },
-    {
-      text: 'We should take effective measures to protect the environment before it is too late.'
-    },
-    {
-      text: "The professor's lecture was so inspiring that many students stayed behind to ask questions."
-    },
-    {
-      text: 'Despite the heavy rain, the volunteers continued to deliver supplies to the affected areas.'
-    },
-    {
-      text: "In recent years, online education has become an important part of people's daily lives."
-    },
-    {
-      text: 'The success of the experiment depended largely on careful planning and close cooperation.'
-    },
-    {
-      text: 'There is no doubt that hard work is the key to achieving one\'s goals.'
-    },
-    {
-      text: 'The government has introduced a series of policies to encourage young people to start their own businesses.'
-    },
-    {
-      text: 'He apologized for being late and explained that he had been caught in a traffic jam.'
-    },
-    {
-      text: 'The novel, written by a young author, has become a bestseller in a very short time.'
-    },
-    {
-      text: 'A good education should help students develop independent thinking rather than simply memorize facts.'
-    },
-    {
-      text: 'The old man who lives next door is always ready to help those in need.'
-    },
-    {
-      text: 'Modern technology has made it possible for us to communicate with people around the world instantly.'
-    },
-    {
-      text: 'If you want to improve your spoken English, you should practice it as much as possible.'
-    }
-  ];
+  // 阅读 / 完型 / 作文题库（由 banks.js 提供）
+  const BANKS = window.EXAM_BANKS;
+  const VOCAB_COUNT = 40;
+  const READING_COUNT = 2;
+  const CLOZE_COUNT = 1;
 
   const KEYS = ['A', 'B', 'C', 'D'];
 
-  // 设置页默认值
-  const DEFAULTS = { count: 60, score: 50.0, minutes: 60 };
+  // 设置页默认值（题目数量固定为 70 道客观题）
+  const DEFAULTS = { score: 50.0, minutes: 60 };
   const LIMITS = {
-    count: [1, 100],
     score: [1, 1000],
     minutes: [1, 300]
   };
@@ -396,17 +338,20 @@
   const state = {
     userName: '',                   // 考生姓名
     userId: '',                     // 学号
-    total: DEFAULTS.count,          // 题量
+    total: 0,                       // 客观题总数（开考时按题库确定，当前为 70）
     totalScore: DEFAULTS.score,     // 总分
     minutes: DEFAULTS.minutes,      // 考试时长（分钟）
-    questions: [],
+    questions: [],                  // 70 道客观题 + 末尾 1 篇作文
     index: 0,                       // 0-based
-    answers: new Map(),             // questionNo → optionIndex（选择）| 译文（翻译）
+    answers: new Map(),             // questionNo → optionIndex（客观题）
+    essayAnswer: '',                // 作文作答内容
     seconds: DEFAULTS.minutes * 60, // 剩余秒数
     startedAt: null,                // 开考时间（领取时间）
     submittedAt: null,              // 交卷时间
     running: false,                 // 是否在答题中
-    finished: false                 // 是否已交卷
+    finished: false,                // 是否已交卷
+    splitRatio: 0.45,               // 阅读/完型页面：文章区占比（默认给选项区多留空间）
+    passageKey: null                // 当前显示的文章标识（用于切换文章时重置滚动）
   };
 
   // ----------------------------------------------------------
@@ -420,10 +365,14 @@
     fill: $('progressFill'),
     sectionTitle: $('sectionTitle'),
     progress: document.querySelector('.ib-progress'),
+    passagePane: $('passagePane'),
+    passage: $('passage'),
+    splitHandle: $('splitHandle'),
     stem: $('stem'),
     options: $('options'),
     answerBox: $('answerBox'),
     answerInput: $('answerInput'),
+    questionArea: $('questionArea'),
     prev: $('btnPrev'),
     next: $('btnNext'),
     back: $('btnBack'),
@@ -440,7 +389,6 @@
     setupBack: $('btnSetupBack'),
     inpName: $('inpName'),
     inpId: $('inpId'),
-    inpCount: $('inpCount'),
     inpScore: $('inpScore'),
     inpTime: $('inpTime'),
     btnStart: $('btnStart'),
@@ -553,12 +501,6 @@
       'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
   }
 
-  // 选择题固定 40 道（从 60 道真实题库中随机抽取），其余为翻译题
-  // 如 60 题 = 前 40 道选择 + 后 20 道翻译；50 题 = 前 40 道选择 + 后 10 道翻译
-  function choiceCountFor(total) {
-    return Math.min(total, 40);
-  }
-
   function shuffledCopy(list) {
     const arr = list.slice();
     for (let i = arr.length - 1; i > 0; i--) {
@@ -570,60 +512,130 @@
     return arr;
   }
 
-  // 每次开考：选择题从题库中随机抽题（不足时循环），翻译题按题量循环取用
-  function buildQuestions(count, totalScore) {
-    const per = (totalScore / count).toFixed(1);
-    const choiceCount = choiceCountFor(count);
-    const choicePool = shuffledCopy(CHOICE_POOL);
-    return Array.from({ length: count }, function (_, i) {
-      if (i < choiceCount) {
-        const src = choicePool[i % choicePool.length];
-        return {
-          no: i + 1,
-          score: per,
-          type: 'choice',
-          text: src.text,
+  // 固定结构：40 道词汇选择 + 2 篇阅读（每篇 5 题）+ 1 篇完型（20 空）
+  // 作文（Part A）追加在 70 道客观题之后，不占客观题编号
+  function buildExam(totalScore) {
+    const questions = [];
+    let no = 1;
+
+    shuffledCopy(CHOICE_POOL).slice(0, VOCAB_COUNT).forEach(function (src) {
+      questions.push({
+        no: no++,
+        type: 'choice',
+        score: '',
+        text: src.text,
+        options: src.options.slice(),
+        answer: src.answer
+      });
+    });
+
+    shuffledCopy(BANKS.reading).slice(0, READING_COUNT).forEach(function (passage) {
+      passage.questions.forEach(function (src) {
+        questions.push({
+          no: no++,
+          type: 'reading',
+          score: '',
+          passage: passage,
+          passageId: passage.id,
+          sourceNo: src.sourceNo,
+          text: src.stem,
           options: src.options.slice(),
           answer: src.answer
-        };
-      }
-      const src = TRANSLATION_POOL[(i - choiceCount) % TRANSLATION_POOL.length];
-      return {
-        no: i + 1,
-        score: per,
-        type: 'translation',
-        text: src.text
-      };
+        });
+      });
     });
+
+    const cloze = shuffledCopy(BANKS.cloze).slice(0, CLOZE_COUNT)[0];
+    cloze.questions.forEach(function (src) {
+      questions.push({
+        no: no++,
+        type: 'cloze',
+        score: '',
+        passage: cloze,
+        passageId: cloze.id,
+        blankNo: src.n,
+        text: '',
+        options: src.options.slice(),
+        answer: src.answer
+      });
+    });
+
+    const objectiveTotal = questions.length;
+    const per = (totalScore / objectiveTotal).toFixed(1);
+    questions.forEach(function (q) { q.score = per; });
+
+    const essaySrc = shuffledCopy(BANKS.essays)[0];
+    questions.push({
+      no: null,
+      type: 'essay',
+      score: null,
+      essay: essaySrc,
+      text: '',
+      options: [],
+      answer: null
+    });
+
+    return { questions: questions, total: objectiveTotal };
   }
 
   function hasAnswer(q) {
-    const value = state.answers.get(q.no);
-    if (q.type === 'choice') return typeof value === 'number';
-    return typeof value === 'string' && value.trim() !== '';
+    if (q.type === 'essay') return false;
+    return typeof state.answers.get(q.no) === 'number';
   }
 
   // ----------------------------------------------------------
   // 5. 答题页渲染
   // ----------------------------------------------------------
-  function render() {
-    const q = state.questions[state.index];
-    if (!q) return;
+  function typeLabel(type) {
+    if (type === 'choice') return '单选题';
+    if (type === 'reading') return '阅读理解';
+    if (type === 'cloze') return '完型填空';
+    return '作文';
+  }
 
-    el.counter.textContent = (state.index + 1) + '/' + state.total;
-    el.progress.setAttribute('aria-valuemax', String(state.total));
-    el.progress.setAttribute('aria-valuenow', String(state.index + 1));
-    el.fill.style.width = (((state.index + 1) / state.total) * 100).toFixed(2) + '%';
+  function applySplitRatio() {
+    const ratio = clamp(state.splitRatio, 0.15, 0.85);
+    el.passagePane.style.flexGrow = String(ratio);
+    el.questionArea.style.flexGrow = String(1 - ratio);
+    el.splitHandle.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+  }
 
-    const typeLabel = q.type === 'choice' ? '单选题' : '翻译题';
-    const typeCount = state.questions.filter(function (item) {
-      return item.type === q.type;
-    }).length;
-    const typeScore = state.totalScore * typeCount / state.total;
-    el.sectionTitle.textContent =
-      typeLabel + ' （共' + typeCount + '题，' + typeScore.toFixed(1) + '分）';
+  function escapePassage(text) {
+    return escapeHtml(text)
+      .replace(/&lt;u&gt;/g, '<u>')
+      .replace(/&lt;\/u&gt;/g, '</u>');
+  }
 
-    // 题干：选择题把填空下划线换成固定宽度；翻译题直接显示英文原文
+  function renderPassage(q) {
+    const key = q.type + ':' + q.passageId;
+    const same = state.passageKey === key;
+    const oldScroll = el.passagePane.scrollTop;
+
+    if (q.type === 'reading') {
+      el.passage.innerHTML = q.passage.passage.map(function (text) {
+        return '<p>' + escapePassage(text) + '</p>';
+      }).join('');
+    } else {
+      const base = q.no - q.blankNo;
+      el.passage.innerHTML = q.passage.passage.map(function (text) {
+        return '<p>' + escapeHtml(text).replace(/\{\{(\d+)\}\}/g, function (_, n) {
+          const blankNo = Number(n);
+          const active = blankNo === q.blankNo ? ' is-active' : '';
+          return '<span class="cloze-blank' + active + '" data-blank="' + blankNo + '">' +
+                 (base + blankNo) + '</span>';
+        }) + '</p>';
+      }).join('');
+    }
+
+    if (same) {
+      el.passagePane.scrollTop = oldScroll;
+    } else {
+      el.passagePane.scrollTop = 0;
+      state.passageKey = key;
+    }
+  }
+
+  function renderStem(q) {
     let stemText = escapeHtml(q.text);
     if (q.type === 'choice') {
       stemText = stemText
@@ -636,37 +648,110 @@
         '<span class="stem__score">（' + q.score + '分）</span>' +
       '</span> ' +
       stemText;
+  }
 
-    const isChoice = q.type === 'choice';
-    el.options.hidden = !isChoice;
-    el.answerBox.hidden = isChoice;
+  function renderClozeStem(q) {
+    el.stem.innerHTML =
+      '<span class="stem__head">' +
+        '<span class="stem__no">' + q.no + '.</span>' +
+        '<span class="stem__score">（' + q.score + '分）</span>' +
+      '</span>';
+  }
 
-    if (isChoice) {
-      const selected = state.answers.get(q.no);
-      el.options.innerHTML = q.options.map(function (text, i) {
-        const isSel = selected === i;
-        return (
-          '<li>' +
-            '<button type="button" class="option' + (isSel ? ' is-selected' : '') + '"' +
-              ' role="radio" aria-checked="' + (isSel ? 'true' : 'false') + '"' +
-              ' data-index="' + i + '">' +
-              '<span class="option__key">' + KEYS[i] + '</span>' +
-              '<span class="option__text">' + escapeHtml(text) + '</span>' +
-            '</button>' +
-          '</li>'
-        );
-      }).join('');
-      el.answerInput.value = '';
+  function renderEssayStem(q) {
+    const paragraphs = (q.essay && q.essay.paragraphs) || [];
+    el.stem.innerHTML = paragraphs.map(escapeHtml).join('<br><br>');
+  }
+
+  function renderOptions(q) {
+    const selected = state.answers.get(q.no);
+    el.options.innerHTML = q.options.map(function (text, i) {
+      const isSel = selected === i;
+      return (
+        '<li>' +
+          '<button type="button" class="option' + (isSel ? ' is-selected' : '') + '"' +
+            ' role="radio" aria-checked="' + (isSel ? 'true' : 'false') + '"' +
+            ' data-index="' + i + '">' +
+            '<span class="option__key">' + KEYS[i] + '</span>' +
+            '<span class="option__text">' + escapeHtml(text) + '</span>' +
+          '</button>' +
+        '</li>'
+      );
+    }).join('');
+  }
+
+  function render() {
+    const q = state.questions[state.index];
+    if (!q) return;
+
+    const isEssay = q.type === 'essay';
+    const isSplit = q.type === 'reading' || q.type === 'cloze';
+
+    el.content.classList.toggle('content--split', isSplit);
+    el.passagePane.hidden = !isSplit;
+    el.splitHandle.hidden = !isSplit;
+
+    if (isEssay) {
+      el.counter.textContent = '作文';
+      el.progress.setAttribute('aria-valuemax', String(state.total));
+      el.progress.setAttribute('aria-valuenow', String(state.total));
+      el.fill.style.width = '100%';
+      el.sectionTitle.textContent = '作文';
     } else {
+      el.counter.textContent = (state.index + 1) + '/' + state.total;
+      el.progress.setAttribute('aria-valuemax', String(state.total));
+      el.progress.setAttribute('aria-valuenow', String(state.index + 1));
+      el.fill.style.width = (((state.index + 1) / state.total) * 100).toFixed(2) + '%';
+
+      const typeCount = state.questions.filter(function (item) {
+        return item.type === q.type;
+      }).length;
+      const typeScore = state.totalScore * typeCount / state.total;
+      el.sectionTitle.textContent =
+        typeLabel(q.type) + ' （共' + typeCount + '题，' + typeScore.toFixed(1) + '分）';
+    }
+
+    if (isSplit) {
+      renderPassage(q);
+    } else {
+      el.passage.innerHTML = '';
+    }
+
+    el.stem.hidden = false;
+    if (q.type === 'essay') {
+      el.options.hidden = true;
+      el.answerBox.hidden = false;
       el.options.innerHTML = '';
-      // 每个翻译题只有一个作答项，因此固定为「第1题」
-      el.answerInput.value = state.answers.get(q.no) || '';
+      renderEssayStem(q);
+      el.answerInput.value = state.essayAnswer;
+    } else {
+      el.options.hidden = false;
+      el.answerBox.hidden = true;
+      el.answerInput.value = '';
+      if (q.type === 'cloze') {
+        renderClozeStem(q);
+      } else {
+        renderStem(q);
+      }
+      renderOptions(q);
     }
 
     el.prev.disabled = state.index === 0;
-    el.next.textContent = state.index === state.total - 1 ? '交卷' : '下一题';
+    if (q.type === 'essay') {
+      el.next.textContent = '交卷';
+    } else if (state.index === state.total - 1) {
+      el.next.textContent = '作文';
+    } else {
+      el.next.textContent = '下一题';
+    }
 
-    el.content.scrollTop = 0;
+    if (isSplit) {
+      el.questionArea.scrollTop = 0;
+      el.content.scrollTop = 0;
+      applySplitRatio();
+    } else {
+      el.content.scrollTop = 0;
+    }
   }
 
   // ----------------------------------------------------------
@@ -677,7 +762,7 @@
     if (!btn) return;
 
     const q = state.questions[state.index];
-    if (!q || q.type !== 'choice') return;
+    if (!q || q.type === 'essay') return;
 
     const pick = Number(btn.dataset.index);
     const current = state.answers.get(q.no);
@@ -692,25 +777,19 @@
 
   el.answerInput.addEventListener('input', function () {
     const q = state.questions[state.index];
-    if (!q || q.type !== 'translation') return;
-
-    const value = el.answerInput.value;
-    if (value.trim() !== '') {
-      state.answers.set(q.no, value);
-    } else {
-      state.answers.delete(q.no);
-    }
+    if (!q || q.type !== 'essay') return;
+    state.essayAnswer = el.answerInput.value;
   });
 
   function goTo(index) {
-    if (index < 0 || index >= state.total) return;
+    if (index < 0 || index >= state.questions.length) return;
     state.index = index;
     render();
   }
 
   el.prev.addEventListener('click', function () { goTo(state.index - 1); });
   el.next.addEventListener('click', function () {
-    if (state.index === state.total - 1) {
+    if (state.index === state.questions.length - 1) {
       submit();
     } else {
       goTo(state.index + 1);
@@ -743,6 +822,7 @@
   }
   function renderSheet() {
     el.sheetGrid.innerHTML = state.questions.map(function (q, i) {
+      if (q.type === 'essay') return '';
       const done = hasAnswer(q);
       const now = i === state.index;
       const cls = 'sheet__cell' + (now ? ' is-now' : done ? ' is-done' : '');
@@ -763,6 +843,56 @@
   });
 
   // ----------------------------------------------------------
+  // 7.5 阅读 / 完型：拖动分隔条调整上下区域高度
+  // ----------------------------------------------------------
+  (function initSplitter() {
+    const handle = el.splitHandle;
+    if (!handle) return;
+
+    let drag = null;
+
+    function setRatioFromY(clientY) {
+      const pane = el.passagePane.getBoundingClientRect();
+      const question = el.questionArea.getBoundingClientRect();
+      const handleHeight = handle.getBoundingClientRect().height;
+      const total = question.bottom - pane.top - handleHeight;
+      if (total <= 0) return;
+      const y = clientY - pane.top - handleHeight / 2;
+      state.splitRatio = clamp(y / total, 0.15, 0.85);
+      applySplitRatio();
+    }
+
+    handle.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      drag = { id: e.pointerId };
+      handle.classList.add('is-dragging');
+      try { handle.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      e.preventDefault();
+    });
+
+    handle.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      setRatioFromY(e.clientY);
+      e.preventDefault();
+    });
+
+    function endDrag(e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      drag = null;
+      handle.classList.remove('is-dragging');
+    }
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
+
+    handle.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      state.splitRatio = clamp(state.splitRatio + (e.key === 'ArrowDown' ? 0.05 : -0.05), 0.15, 0.85);
+      applySplitRatio();
+    });
+  })();
+
+  // ----------------------------------------------------------
   // 8. 设置页
   // ----------------------------------------------------------
   function readSetup() {
@@ -774,29 +904,32 @@
       return null;
     }
 
-    const count = clamp(parseInt(el.inpCount.value, 10) || DEFAULTS.count, LIMITS.count[0], LIMITS.count[1]);
     let score = parseFloat(el.inpScore.value);
     if (!isFinite(score)) score = DEFAULTS.score;
     score = Math.round(clamp(score, LIMITS.score[0], LIMITS.score[1]) * 10) / 10;
     const minutes = clamp(parseInt(el.inpTime.value, 10) || DEFAULTS.minutes, LIMITS.minutes[0], LIMITS.minutes[1]);
 
     // 回写规范化后的值
-    el.inpCount.value = String(count);
     el.inpScore.value = score.toFixed(1);
     el.inpTime.value = String(minutes);
 
-    return { name: name, id: id, count: count, score: score, minutes: minutes };
+    return { name: name, id: id, score: score, minutes: minutes };
   }
 
   function startExam(cfg) {
     state.userName = cfg.name;
     state.userId = cfg.id;
-    state.total = cfg.count;
     state.totalScore = cfg.score;
     state.minutes = cfg.minutes;
-    state.questions = buildQuestions(cfg.count, cfg.score);
+
+    const exam = buildExam(cfg.score);
+    state.questions = exam.questions;
+    state.total = exam.total;
+
     state.index = 0;
     state.answers.clear();
+    state.essayAnswer = '';
+    state.passageKey = null;
     state.seconds = cfg.minutes * 60;
     state.startedAt = new Date();
     state.submittedAt = null;
