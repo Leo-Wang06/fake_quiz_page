@@ -3,16 +3,80 @@
    ------------------------------------------------------------
    流程：设置页（题数 / 总分 / 时长）→ 答题页 → 交卷结果页
    - 题目全部为本地 mock，按题量循环取用
-   - 题目类型：英译中翻译题，上方英文、下方答题框
+   - 前 80% 为单选题，后 20% 为英译中翻译题（50 题 = 前 40 道选择 + 后 10 道翻译）
    ============================================================ */
 
 (function () {
   'use strict';
 
   // ----------------------------------------------------------
-  // 1. Mock 题库（英译中）
+  // 1. Mock 题库
   // ----------------------------------------------------------
-  const POOL = [
+  const CHOICE_POOL = [
+    {
+      text: 'The manager requested that all employees ______ the safety training before the end of the month.',
+      options: ['complete', 'completes', 'completed', 'completing'],
+      answer: 0
+    },
+    {
+      text: 'The new library ______ on the site of the former parking lot last year.',
+      options: ['was built', 'built', 'was collapsed', 'collapsed'],
+      answer: 0
+    },
+    {
+      text: 'This study was conducted to test the ______ that exposure to urban air pollution contributes to the development of chronic lung diseases.',
+      options: ['hypothesis', 'provokes', 'transmit', 'yield'],
+      answer: 0
+    },
+    {
+      text: "Ms. Chen's proposal was ______ received by the board of directors.",
+      options: ['positive', 'positively', 'positivity', 'positiveness'],
+      answer: 1
+    },
+    {
+      text: 'If the shipment ______ by Friday, we will have to postpone the product launch.',
+      options: ['does not arrive', 'will not arrive', 'has not arrived', 'did not arrive'],
+      answer: 0
+    },
+    {
+      text: 'The revised policy applies to ______ employees working in overseas branches.',
+      options: ['all', 'every', 'each', 'much'],
+      answer: 0
+    },
+    {
+      text: 'Please make sure that all equipment is ______ before you leave the laboratory.',
+      options: ['turn off', 'turned off', 'turning off', 'to turn off'],
+      answer: 1
+    },
+    {
+      text: 'Our sales for the third quarter were ______ higher than we had expected.',
+      options: ['significance', 'significant', 'significantly', 'signify'],
+      answer: 2
+    },
+    {
+      text: 'The company is looking for a candidate ______ has experience in supply chain management.',
+      options: ['who', 'whom', 'which', 'whose'],
+      answer: 0
+    },
+    {
+      text: 'All visitors are required to ______ at the reception desk upon arrival.',
+      options: ['sign in', 'sign up', 'sign off', 'sign out'],
+      answer: 0
+    },
+    {
+      text: 'The report must be submitted ______ 5 p.m. on Friday.',
+      options: ['until', 'by', 'since', 'for'],
+      answer: 1
+    },
+    {
+      text: 'Despite the heavy rain, the outdoor event ______ as scheduled.',
+      options: ['went ahead', 'went off', 'went over', 'went through'],
+      answer: 0
+    }
+  ];
+
+  // 英译中翻译题
+  const TRANSLATION_POOL = [
     {
       text: 'The rapid development of artificial intelligence is reshaping the way people work, learn, and communicate.'
     },
@@ -75,6 +139,8 @@
     }
   ];
 
+  const KEYS = ['A', 'B', 'C', 'D'];
+
   // 设置页默认值
   const DEFAULTS = { count: 50, score: 50.0, minutes: 60 };
   const LIMITS = {
@@ -94,7 +160,7 @@
     minutes: DEFAULTS.minutes,      // 考试时长（分钟）
     questions: [],
     index: 0,                       // 0-based
-    answers: new Map(),             // questionNo → 译文
+    answers: new Map(),             // questionNo → optionIndex（选择）| 译文（翻译）
     seconds: DEFAULTS.minutes * 60, // 剩余秒数
     startedAt: null,                // 开考时间（领取时间）
     submittedAt: null,              // 交卷时间
@@ -114,6 +180,8 @@
     sectionTitle: $('sectionTitle'),
     progress: document.querySelector('.ib-progress'),
     stem: $('stem'),
+    options: $('options'),
+    answerBox: $('answerBox'),
     answerInput: $('answerInput'),
     prev: $('btnPrev'),
     next: $('btnNext'),
@@ -185,6 +253,16 @@
     }
   }
 
+  // 尝试把屏幕方向锁定为竖屏（需全屏，Android Chrome 支持；其他环境失败时靠 CSS 横屏遮罩兜底）
+  function lockPortrait() {
+    const orientation = screen.orientation;
+    if (!orientation || typeof orientation.lock !== 'function') return;
+    try {
+      const result = orientation.lock('portrait');
+      if (result && typeof result.catch === 'function') result.catch(function () {});
+    } catch (err) { /* 忽略：由横屏遮罩提示用户旋转 */ }
+  }
+
   function syncFullscreenLock() {
     const mustLock = state.running && el.viewQuiz && !el.viewQuiz.hidden && !fullscreenElement();
     el.fullscreenLock.hidden = !mustLock;
@@ -234,14 +312,32 @@
       'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
   }
 
+  // 选择题占 80%，其余为翻译题（如 50 题：前 40 道选择 + 后 10 道翻译）
+  function choiceCountFor(total) {
+    return Math.floor(total * 4 / 5);
+  }
+
   // 按题量循环取题，每题分值 = 总分 / 题数
   function buildQuestions(count, totalScore) {
     const per = (totalScore / count).toFixed(1);
+    const choiceCount = choiceCountFor(count);
     return Array.from({ length: count }, function (_, i) {
-      const src = POOL[i % POOL.length];
+      if (i < choiceCount) {
+        const src = CHOICE_POOL[i % CHOICE_POOL.length];
+        return {
+          no: i + 1,
+          score: per,
+          type: 'choice',
+          text: src.text,
+          options: src.options.slice(),
+          answer: src.answer
+        };
+      }
+      const src = TRANSLATION_POOL[(i - choiceCount) % TRANSLATION_POOL.length];
       return {
         no: i + 1,
         score: per,
+        type: 'translation',
         text: src.text
       };
     });
@@ -249,6 +345,7 @@
 
   function hasAnswer(q) {
     const value = state.answers.get(q.no);
+    if (q.type === 'choice') return typeof value === 'number';
     return typeof value === 'string' && value.trim() !== '';
   }
 
@@ -263,19 +360,53 @@
     el.progress.setAttribute('aria-valuenow', String(state.index + 1));
     el.fill.style.width = (((state.index + 1) / state.total) * 100).toFixed(2) + '%';
 
+    const typeLabel = q.type === 'choice' ? '单选题' : '翻译题';
+    const typeCount = state.questions.filter(function (item) {
+      return item.type === q.type;
+    }).length;
+    const typeScore = state.totalScore * typeCount / state.total;
     el.sectionTitle.textContent =
-      '翻译题 （共' + state.total + '题，' + state.totalScore.toFixed(1) + '分）';
+      typeLabel + ' （共' + typeCount + '题，' + typeScore.toFixed(1) + '分）';
 
-    // 题干：上方英文原文
+    // 题干：选择题把填空下划线换成固定宽度；翻译题直接显示英文原文
+    let stemText = escapeHtml(q.text);
+    if (q.type === 'choice') {
+      stemText = stemText
+        .replace(/ (\S+) _{3,}/g, ' <span class="nw">$1&nbsp;<span class="blank"></span></span>')
+        .replace(/_{3,}/g, '<span class="blank"></span>');
+    }
     el.stem.innerHTML =
       '<span class="stem__head">' +
         '<span class="stem__no">' + q.no + '.</span>' +
         '<span class="stem__score">（' + q.score + '分）</span>' +
       '</span> ' +
-      escapeHtml(q.text);
+      stemText;
 
-    // 下方答题框：每个翻译题只有一个作答项，因此固定为「第1题」
-    el.answerInput.value = state.answers.get(q.no) || '';
+    const isChoice = q.type === 'choice';
+    el.options.hidden = !isChoice;
+    el.answerBox.hidden = isChoice;
+
+    if (isChoice) {
+      const selected = state.answers.get(q.no);
+      el.options.innerHTML = q.options.map(function (text, i) {
+        const isSel = selected === i;
+        return (
+          '<li>' +
+            '<button type="button" class="option' + (isSel ? ' is-selected' : '') + '"' +
+              ' role="radio" aria-checked="' + (isSel ? 'true' : 'false') + '"' +
+              ' data-index="' + i + '">' +
+              '<span class="option__key">' + KEYS[i] + '</span>' +
+              '<span class="option__text">' + escapeHtml(text) + '</span>' +
+            '</button>' +
+          '</li>'
+        );
+      }).join('');
+      el.answerInput.value = '';
+    } else {
+      el.options.innerHTML = '';
+      // 每个翻译题只有一个作答项，因此固定为「第1题」
+      el.answerInput.value = state.answers.get(q.no) || '';
+    }
 
     el.prev.disabled = state.index === 0;
     el.next.textContent = state.index === state.total - 1 ? '交卷' : '下一题';
@@ -286,9 +417,27 @@
   // ----------------------------------------------------------
   // 6. 答题交互
   // ----------------------------------------------------------
+  el.options.addEventListener('click', function (e) {
+    const btn = e.target.closest('.option');
+    if (!btn) return;
+
+    const q = state.questions[state.index];
+    if (!q || q.type !== 'choice') return;
+
+    const pick = Number(btn.dataset.index);
+    const current = state.answers.get(q.no);
+
+    if (current === pick) {
+      state.answers.delete(q.no);
+    } else {
+      state.answers.set(q.no, pick);
+    }
+    render();
+  });
+
   el.answerInput.addEventListener('input', function () {
     const q = state.questions[state.index];
-    if (!q) return;
+    if (!q || q.type !== 'translation') return;
 
     const value = el.answerInput.value;
     if (value.trim() !== '') {
@@ -419,6 +568,7 @@
       if (!fullscreenElement()) await requestFullscreen();
       startExam(cfg);
       syncFullscreenLock();
+      lockPortrait();
     } catch (err) {
       showToast('请允许全屏后再开始答题');
     }
@@ -428,13 +578,18 @@
     try {
       await requestFullscreen();
       syncFullscreenLock();
+      lockPortrait();
     } catch (err) {
       showToast('浏览器未允许进入全屏');
     }
   });
 
-  document.addEventListener('fullscreenchange', syncFullscreenLock);
-  document.addEventListener('webkitfullscreenchange', syncFullscreenLock);
+  function handleFullscreenChange() {
+    syncFullscreenLock();
+    if (state.running && fullscreenElement()) lockPortrait();
+  }
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
 
   // 输入姓名 / 学号时，水印实时跟着变
   function syncWatermark() {

@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
+<meta name="screen-orientation" content="portrait" />
+<meta name="x5-orientation" content="portrait" />
 <title>答题 · 学习通</title>
 <link rel="stylesheet" href="styles.css" />
 </head>
@@ -114,11 +116,13 @@
 
     <!-- ============ 内容区（可滚动） ============ -->
     <main class="content" id="content">
-      <h2 class="section-title" id="sectionTitle">翻译题 （共50题，50.0分）</h2>
+      <h2 class="section-title" id="sectionTitle">单选题 （共40题，40.0分）</h2>
 
       <p class="stem" id="stem"></p>
 
-      <div class="answer-box" id="answerBox">
+      <ul class="options" id="options" role="radiogroup" aria-label="选项" hidden></ul>
+
+      <div class="answer-box" id="answerBox" hidden>
         <div class="answer-box__label">第1题</div>
         <textarea class="answer-box__input" id="answerInput"
                   placeholder="请在此输入答案…" aria-label="第1题答案"
@@ -194,6 +198,17 @@
 
     <div class="toast" id="toast" hidden></div>
   </div>
+</div>
+
+<!-- ============ 手机横屏遮罩：浏览器无法锁定方向时，提示用户转回竖屏 ============ -->
+<div class="rotate-lock" role="alert" aria-live="assertive">
+  <svg class="rotate-lock__icon" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <rect x="22" y="12" width="20" height="40" rx="4" stroke="currentColor" stroke-width="2.2"/>
+    <path d="M29 47h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M50 17a25 25 0 0 1 6 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M56 24v9h-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <p>请将手机旋转至竖屏使用</p>
 </div>
 
 <script src="app.js"></script>
