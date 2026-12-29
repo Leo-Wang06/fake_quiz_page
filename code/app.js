@@ -2,80 +2,321 @@
    学习通 · 答题页（纯前端 Demo，无后端）
    ------------------------------------------------------------
    流程：设置页（题数 / 总分 / 时长）→ 答题页 → 交卷结果页
-   - 题目全部为本地 mock，按题量循环取用
-   - 前 80% 为单选题，后 20% 为英译中翻译题（50 题 = 前 40 道选择 + 后 10 道翻译）
+   - 选择题：60 道真实题库，每次开考随机抽 40 道（前 80%）
+   - 翻译题：本地 mock，后 20%（50 题 = 前 40 道选择 + 后 10 道翻译）
    ============================================================ */
 
 (function () {
   'use strict';
 
   // ----------------------------------------------------------
-  // 1. Mock 题库
+  // 1. 题库
   // ----------------------------------------------------------
+  // 选择题：60 道真实题目，考试时随机抽取 40 道
   const CHOICE_POOL = [
     {
-      text: 'The manager requested that all employees ______ the safety training before the end of the month.',
-      options: ['complete', 'completes', 'completed', 'completing'],
-      answer: 0
-    },
-    {
-      text: 'The new library ______ on the site of the former parking lot last year.',
-      options: ['was built', 'built', 'was collapsed', 'collapsed'],
-      answer: 0
-    },
-    {
-      text: 'This study was conducted to test the ______ that exposure to urban air pollution contributes to the development of chronic lung diseases.',
-      options: ['hypothesis', 'provokes', 'transmit', 'yield'],
-      answer: 0
-    },
-    {
-      text: "Ms. Chen's proposal was ______ received by the board of directors.",
-      options: ['positive', 'positively', 'positivity', 'positiveness'],
-      answer: 1
-    },
-    {
-      text: 'If the shipment ______ by Friday, we will have to postpone the product launch.',
-      options: ['does not arrive', 'will not arrive', 'has not arrived', 'did not arrive'],
-      answer: 0
-    },
-    {
-      text: 'The revised policy applies to ______ employees working in overseas branches.',
-      options: ['all', 'every', 'each', 'much'],
-      answer: 0
-    },
-    {
-      text: 'Please make sure that all equipment is ______ before you leave the laboratory.',
-      options: ['turn off', 'turned off', 'turning off', 'to turn off'],
-      answer: 1
-    },
-    {
-      text: 'Our sales for the third quarter were ______ higher than we had expected.',
-      options: ['significance', 'significant', 'significantly', 'signify'],
+      text: 'Passing the English examination should ________ your chances of getting the post.',
+      options: ['react', 'organize', 'enhance', 'enlighten'],
       answer: 2
     },
     {
-      text: 'The company is looking for a candidate ______ has experience in supply chain management.',
-      options: ['who', 'whom', 'which', 'whose'],
+      text: 'Growing economic problems were ________ by a slowdown in oil output.',
+      options: ['fed', 'governed', 'highlighted', 'hesitated'],
+      answer: 2
+    },
+    {
+      text: 'They wanted to ________ a discussion on economics.',
+      options: ['initiative', 'initial', 'initiate', 'intimate'],
+      answer: 2
+    },
+    {
+      text: 'I bought him a present in return for his ________ help.',
+      options: ['generous', 'unnecessary', 'mean', 'reluctantly'],
       answer: 0
     },
     {
-      text: 'All visitors are required to ______ at the reception desk upon arrival.',
-      options: ['sign in', 'sign up', 'sign off', 'sign out'],
+      text: 'The workers are expecting a large Christmas ________.',
+      options: ['chip', 'accuracy', 'bonus', 'vessel'],
+      answer: 2
+    },
+    {
+      text: 'The doctors ________ up the wounded soldiers and sent them back to the front again.',
+      options: ['patched', 'operated', 'sewed', 'knitted'],
       answer: 0
     },
     {
-      text: 'The report must be submitted ______ 5 p.m. on Friday.',
-      options: ['until', 'by', 'since', 'for'],
+      text: 'The money was donated by a local businessman who wishes to remain ________.',
+      options: ['anonymous', 'auto', 'unanimous', 'initial'],
+      answer: 0
+    },
+    {
+      text: 'Feed plants and they grow, ________ them and they suffer.',
+      options: ['negotiate', 'neglect', 'negative', 'negligence'],
       answer: 1
     },
     {
-      text: 'Despite the heavy rain, the outdoor event ______ as scheduled.',
-      options: ['went ahead', 'went off', 'went over', 'went through'],
+      text: 'Tu Youyou\'s achievement earned her the ________ of the entire medical community.',
+      options: ['acclaim', 'charge', 'bias', 'billion'],
       answer: 0
+    },
+    {
+      text: 'The thrill of winning money ________ him to online gambling.',
+      options: ['addicted', 'convinced', 'suggested', 'persuaded'],
+      answer: 0
+    },
+    {
+      text: 'We ________ that the teacher was angry with us.',
+      options: ['perceived', 'received', 'conceived', 'deceived'],
+      answer: 0
+    },
+    {
+      text: 'Is there any great ________ of rain this afternoon?',
+      options: ['heap', 'goods', 'grant', 'likelihood'],
+      answer: 3
+    },
+    {
+      text: 'The Puritans, the religious sect that dominated the early British colonies in North America, regarded idleness as a sin and believed that life in an undeveloped country made it absolutely necessary that each member of the community perform an ________ function.',
+      options: ['economy', 'economics', 'economical', 'economic'],
+      answer: 3
+    },
+    {
+      text: 'His ________ behavior worried his parents.',
+      options: ['regular', 'common', 'abnormal', 'usual'],
+      answer: 2
+    },
+    {
+      text: 'The children were ________ by all the toys in the shop windows.',
+      options: ['fascinated', 'interested', 'attached', 'excited'],
+      answer: 0
+    },
+    {
+      text: 'The failure only ________ him to greater efforts.',
+      options: ['prevented', 'dissuaded', 'urged', 'formed'],
+      answer: 2
+    },
+    {
+      text: 'The student ________ the velocity of the object.',
+      options: ['accounted', 'counted', 'calculated', 'figured'],
+      answer: 2
+    },
+    {
+      text: 'Facial ________ technology has become increasingly accurate over the years.',
+      options: ['acceptance', 'allowance', 'recognition', 'existence'],
+      answer: 2
+    },
+    {
+      text: 'For this job you need a lot of patience; ________ you need a sense of humor.',
+      options: ['since', 'indeed', 'though', 'likewise'],
+      answer: 3
+    },
+    {
+      text: 'On the social level, improvement in the quality of life can contribute greatly to social ________.',
+      options: ['turbulence', 'harmony', 'disorder', 'reality'],
+      answer: 1
+    },
+    {
+      text: 'His joke was meant to be light-hearted, but it ended up ________ quite a few people.',
+      options: ['offense', 'offending', 'offended', 'offend'],
+      answer: 1
+    },
+    {
+      text: 'It is important to seek ________ advice before signing any contracts.',
+      options: ['acceptable', 'successful', 'strict', 'legal'],
+      answer: 3
+    },
+    {
+      text: 'This style of cooking is ________ the South-West of the country.',
+      options: ['particular by', 'peculiar to', 'particular about', 'peculiar in'],
+      answer: 1
+    },
+    {
+      text: 'Because of financial difficulties, the project was ________.',
+      options: ['distracted', 'abandoned', 'included', 'approved'],
+      answer: 1
+    },
+    {
+      text: 'This hotel has ________ for 600 people at a time.',
+      options: ['account', 'accompany', 'accommodations', 'federation'],
+      answer: 2
+    },
+    {
+      text: 'He ________ himself totally in his work.',
+      options: ['immunized', 'immigrated', 'immense', 'immersed'],
+      answer: 3
+    },
+    {
+      text: 'The editor of the newspaper was ________ as lacking integrity.',
+      options: ['condemned', 'contradicted', 'continued', 'connected'],
+      answer: 0
+    },
+    {
+      text: 'Doctors often ________ taking a multivitamin to improve overall health.',
+      options: ['overstate', 'recommend', 'praise', 'announce'],
+      answer: 1
+    },
+    {
+      text: 'That problem is beyond the ________ of this article, so I\'ll not discuss it here.',
+      options: ['scope', 'stimuli', 'extention', 'extinction'],
+      answer: 0
+    },
+    {
+      text: 'Jane ________ on the violin skillfully on the stage.',
+      options: ['performed', 'perished', 'tolerated', 'rated'],
+      answer: 0
+    },
+    {
+      text: 'The symptoms of the disease ________ themselves ten days later.',
+      options: ['identified', 'recognized', 'manifested', 'proved'],
+      answer: 2
+    },
+    {
+      text: 'Every government that refuses to meet the needs of its people must accept the ________.',
+      options: ['contradiction', 'consequences', 'consultants', 'contract'],
+      answer: 1
+    },
+    {
+      text: 'From the top of the hill you can get a ________ of the entire park.',
+      options: ['perplex', 'perspective', 'pessimistic', 'perpetual'],
+      answer: 1
+    },
+    {
+      text: 'The HR department is responsible for ________ and training new employees.',
+      options: ['firing', 'recruiting', 'criticizing', 'blaming'],
+      answer: 1
+    },
+    {
+      text: 'His reputation as a progressive writer is well ________.',
+      options: ['escaped', 'estimated', 'established', 'edited'],
+      answer: 2
+    },
+    {
+      text: 'The president agreed to ________ the constitution and allow muti-party elections.',
+      options: ['amend', 'adopt', 'access', 'adverse'],
+      answer: 0
+    },
+    {
+      text: 'The ________ goal of the book is to help bridge the gap between research and teaching, particularly between researchers and teachers.',
+      options: ['overall', 'overt', 'overhead', 'overdue'],
+      answer: 0
+    },
+    {
+      text: 'I\'m afraid he doesn\'t ________ a sense of humor.',
+      options: ['pose', 'possess', 'contain', 'point'],
+      answer: 1
+    },
+    {
+      text: 'She found it hard to let go of the past and kept ________ old memories.',
+      options: ['getting rid of', 'going back to', 'clinging to', 'insisting on'],
+      answer: 2
+    },
+    {
+      text: 'The management plan has four main ________.',
+      options: ['components', 'competitors', 'comparisons', 'comments'],
+      answer: 0
+    },
+    {
+      text: 'From this material we can ________ hundreds of what you may call direct products.',
+      options: ['derive', 'displace', 'diminish', 'discem'],
+      answer: 0
+    },
+    {
+      text: 'Early results ________ that the government will be returned to power.',
+      options: ['dictate', 'indicate', 'diffuse', 'delight'],
+      answer: 1
+    },
+    {
+      text: 'It will only slow you down and ________ your career goals.',
+      options: ['hinder', 'hind', 'define', 'disappear'],
+      answer: 0
+    },
+    {
+      text: 'This incident ________ the danger of travelling in the border area.',
+      options: ['celebrates', 'underlines', 'specializes', 'encourages'],
+      answer: 1
+    },
+    {
+      text: 'Video is a good ________ for learning a foreign language.',
+      options: ['medium', 'divorce', 'vaccine', 'permit'],
+      answer: 0
+    },
+    {
+      text: 'There was a period of time when there wasn\'t much ________ put on antibiotics.',
+      options: ['emphasize', 'emphasis', 'empire', 'empirical'],
+      answer: 1
+    },
+    {
+      text: 'The wedding preparations take weeks but the actual ________ takes less than an hour.',
+      options: ['temptation', 'ceremony', 'challenge', 'participation'],
+      answer: 1
+    },
+    {
+      text: 'There are a number of words in the English language which were French in ________.',
+      options: ['beginning', 'source', 'origin', 'first'],
+      answer: 2
+    },
+    {
+      text: 'With the coming of modern ________, many jobs were lost.',
+      options: ['definition', 'romance', 'ceremony', 'technology'],
+      answer: 3
+    },
+    {
+      text: 'And they are placing animals in ________ homes until their owners can take them back.',
+      options: ['exceptional', 'fashionable', 'temporary', 'worldwide'],
+      answer: 2
+    },
+    {
+      text: 'She is now concentrating on a ________ as a fashion designer.',
+      options: ['value', 'legend', 'career', 'elite'],
+      answer: 2
+    },
+    {
+      text: 'Fat people ________ to have higher blood pressure than lean people.',
+      options: ['deny', 'tend', 'prove', 'lag'],
+      answer: 1
+    },
+    {
+      text: 'In the 1920s in Europe and America, short skirts became ________.',
+      options: ['respectable', 'negligible', 'fashionable', 'incredible'],
+      answer: 2
+    },
+    {
+      text: 'The only ________ in his character seems to be a short temper.',
+      options: ['fraud', 'fall', 'flex', 'flaw'],
+      answer: 3
+    },
+    {
+      text: 'Based on the current stock price, investors can expect a ________ of about 2.3% going forward.',
+      options: ['spark', 'error', 'yield', 'width'],
+      answer: 2
+    },
+    {
+      text: 'A quarter of the total expenditure has been ________ to public services.',
+      options: ['detached', 'separated', 'allocated', 'divided'],
+      answer: 2
+    },
+    {
+      text: 'Nasdaq officials said they can\'t ________ clients who lost money on Facebook shares.',
+      options: ['component', 'compensate', 'composition', 'compose'],
+      answer: 1
+    },
+    {
+      text: 'To be ________, she was happy with that result.',
+      options: ['brief', 'summarized', 'in a word', 'in short'],
+      answer: 0
+    },
+    {
+      text: 'The number of ________ bankruptcies climbed in August.',
+      options: ['collaboration', 'collapse', 'cooperation', 'corporate'],
+      answer: 3
+    },
+    {
+      text: 'In the market dealers were ________ with growers over the price of coffee.',
+      options: ['disliking', 'contacting', 'bargaining', 'forbidding'],
+      answer: 2
     }
   ];
 
-  // 英译中翻译题
+  // 英译中翻译题（mock）
   const TRANSLATION_POOL = [
     {
       text: 'The rapid development of artificial intelligence is reshaping the way people work, learn, and communicate.'
@@ -317,13 +558,25 @@
     return Math.floor(total * 4 / 5);
   }
 
-  // 按题量循环取题，每题分值 = 总分 / 题数
+  function shuffledCopy(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  // 每次开考：选择题从题库中随机抽题（不足时循环），翻译题按题量循环取用
   function buildQuestions(count, totalScore) {
     const per = (totalScore / count).toFixed(1);
     const choiceCount = choiceCountFor(count);
+    const choicePool = shuffledCopy(CHOICE_POOL);
     return Array.from({ length: count }, function (_, i) {
       if (i < choiceCount) {
-        const src = CHOICE_POOL[i % CHOICE_POOL.length];
+        const src = choicePool[i % choicePool.length];
         return {
           no: i + 1,
           score: per,
